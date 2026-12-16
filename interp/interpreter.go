@@ -252,7 +252,7 @@ func (r *runner) resolvePHIs(fn *function, bb *basicBlock, lastBB int, locals []
 			r.debugf("phi %v -> %v", inst.operands, result)
 		}
 		if result == nil {
-			panic("could not find PHI input")
+			return r.errorAt(inst, errors.New("could not find PHI input"))
 		}
 		phiValues = append(phiValues, result)
 		phiIndices = append(phiIndices, inst.localIndex)
@@ -555,7 +555,7 @@ func (r *runner) evaluateBinOp(fn *function, inst instruction, operands []value,
 	case llvm.Xor:
 		result = lhsUint ^ rhsUint
 	default:
-		panic("unreachable")
+		return r.errorAt(inst, errors.New("unreachable"))
 	}
 	locals[inst.localIndex] = makeLiteralInt(result, int(lhs.len(r)*8))
 	if r.debug {
@@ -625,7 +625,7 @@ func (r *runner) interpretICmp(lhs, rhs value, predicate llvm.IntPredicate) (boo
 		}
 	default:
 		// _should_ be unreachable, until LLVM adds new icmp operands (unlikely)
-		panic("interp: unsupported icmp")
+		return false, errors.New("interp: unsupported icmp")
 	}
 }
 
@@ -787,7 +787,7 @@ func (r *runner) evaluateIntToFloat(inst instruction, operands []value, locals [
 	case 32:
 		locals[inst.localIndex] = literalValue{math.Float32bits(float32(value))}
 	default:
-		panic("unknown integer size in sitofp/uitofp")
+		return r.errorAt(inst, errors.New("unknown integer size in sitofp/uitofp"))
 	}
 	return nil
 }
@@ -827,7 +827,7 @@ func (r *runner) evaluateFCmp(inst instruction, operands []value, locals []value
 		lhs = float64(math.Float32frombits(uint32(lhsBits)))
 		rhs = float64(math.Float32frombits(uint32(rhsBits)))
 	default:
-		panic("unknown float type")
+		return r.errorAt(inst, errors.New("unknown float type"))
 	}
 	// Ordered predicates are false and unordered predicates are true if
 	// either operand is NaN. See https://llvm.org/docs/LangRef.html#fcmp-instruction
